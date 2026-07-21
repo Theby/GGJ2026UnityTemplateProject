@@ -62,8 +62,9 @@ Assets/
     └── Scripts/
         ├── Audio/           # AudioManager
         ├── Events/          # Event system scripts
-        ├── Pooling/         # Object pooling
         └── Utilities/       # General helpers
+            ├── Pooling/     # Object pooling
+            └── StateMachine/# Finite state machine
 ```
 
 ## Helper Scripts
@@ -72,7 +73,7 @@ Assets/
 
 Object pooling improves performance by reusing GameObjects instead of instantiating and destroying them repeatedly. Perfect for bullets, particles, enemies, and other frequently spawned objects.
 
-**Location:** `Assets/_Game/Scripts/Pooling/SimplePoolManager.cs`
+**Location:** `Assets/_Game/Scripts/Utilities/Pooling/SimplePoolManager.cs`
 
 **Setup:**
 1. Create an empty GameObject and add the `SimplePoolManager` component
@@ -180,6 +181,57 @@ A simple audio management system with volume controls and persistence.
 1. Add the `AudioManager` component to a GameObject
 2. Assign your AudioMixer (must have exposed parameters: `MasterVolume`, `MusicVolume`, `SFXVolume`)
 3. Optionally connect UI sliders for a settings menu
+
+### State Machine (`StateMachine<TLabel>`)
+
+A lightweight, code-driven finite state machine for organizing behavior that moves between distinct modes. Great for enemy AI (idle, patrol, chase), game flow (menu, playing, paused, game over), or character control (grounded, jumping, falling). Each state has optional enter, update, and exit callbacks, and states are identified by a label type of your choice (typically an enum).
+
+**Location:** `Assets/_Game/Scripts/Utilities/StateMachine/`
+
+**Usage:**
+```csharp
+enum EnemyState { Idle, Patrol, Chase }
+
+private StateMachine<EnemyState> stateMachine;
+
+void Awake()
+{
+    stateMachine = new StateMachine<EnemyState>();
+
+    // Register states with their optional enter/update/exit callbacks
+    stateMachine.AddState(EnemyState.Idle, EnterIdle, UpdateIdle);
+    stateMachine.AddState(EnemyState.Patrol, EnterPatrol, UpdatePatrol, ExitPatrol);
+    stateMachine.AddState(EnemyState.Chase, EnterChase, UpdateChase, ExitChase);
+}
+
+void Start()
+{
+    stateMachine.ChangeState(EnemyState.Idle); // activate the first state
+}
+
+void Update()
+{
+    stateMachine.Update(); // runs the active state's update callback
+}
+
+void OnDisable()
+{
+    if (stateMachine.HasState)
+        stateMachine.Exit(); // runs the active state's exit callback and clears it
+}
+```
+
+**API:**
+| Member | Description |
+|--------|-------------|
+| `AddState(label, onEnter, onUpdate, onExit)` | Registers a state; all callbacks are optional |
+| `ChangeState(label)` | Transitions to a state (runs current exit, then new enter) |
+| `CurrentState` | Gets the active state's label, or sets it to transition |
+| `HasState` | True while a state is active |
+| `Update()` | Invokes the active state's update callback; call every frame |
+| `Exit()` | Runs the active state's exit callback and clears the active state |
+
+See `StateMachineExample.cs` for a complete, ready-to-run MonoBehaviour example.
 
 ## Tips for Game Jams
 
